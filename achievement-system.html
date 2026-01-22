@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Achievement System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#10B981">
+
+  <!-- Tailwind via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bgDeep: '#050814',
+            bgCard: '#080E1F',
+            emerald: '#10B981',
+            cyan: '#22D3EE',
+            softBlue: '#60A5FA',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .xp-circle {
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      transition: stroke-dashoffset 0.35s ease;
+    }
+
+    .fade-in-up {
+      animation: fade-in-up 0.25s ease-out;
+    }
+
+    @keyframes fade-in-up {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-enter {
+      animation: page-enter 0.2s ease-out;
+    }
+
+    @keyframes page-enter {
+      from { opacity: 0; transform: translateX(8px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .shadow-glow-emerald {
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.35);
+    }
+
+    .shadow-glow-cyan {
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.35);
+    }
+  </style>
+</head>
+<body class="bg-bgDeep text-slate-100 font-sans min-h-screen flex items-center justify-center">
+
+  <div
+    class="relative w-full max-w-md h-[720px] sm:h-[780px] bg-[#020617] rounded-3xl border border-slate-800 overflow-hidden shadow-2xl mx-auto">
+
+    <!-- HEADER -->
+    <header class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-slate-800 bg-[#020617]/80 backdrop-blur">
+      <div>
+        <h1 class="text-lg font-semibold text-softBlue tracking-tight">
+          Achievement System
+        </h1>
+        <p id="headerSubtitle" class="text-xs text-slate-400 mt-1">
+          One more task, one step closer.
+        </p>
+      </div>
+
+      <!-- XP circular progress -->
+      <div class="relative w-20 h-20 flex items-center justify-center">
+        <svg class="w-full h-full" viewBox="0 0 100 100">
+          <circle
+            cx="50" cy="50" r="42"
+            stroke="rgba(148,163,184,0.3)"
+            stroke-width="8"
+            fill="none" />
+          <circle
+            id="xpCircle"
+            class="xp-circle"
+            cx="50" cy="50" r="42"
+            stroke="url(#xpGradient)"
+            stroke-width="8"
+            stroke-linecap="round"
+            fill="none"
+            stroke-dasharray="264"
+            stroke-dashoffset="264" />
+          <defs>
+            <linearGradient id="xpGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#10B981" />
+              <stop offset="100%" stop-color="#22D3EE" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+          <span class="text-[10px] uppercase tracking-wide text-slate-400">Today</span>
+          <span id="todayXpLabel" class="text-sm font-semibold text-emerald">
+            0 XP
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Long-term XP bar -->
+    <div class="px-5 pt-2 pb-3 border-b border-slate-800 bg-[#020617]/90">
+      <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
+        <span id="levelLabel">Level 1</span>
+        <span id="xpSummaryLabel">0 / 1000 XP</span>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+        <div id="xpSummaryBar" class="h-full rounded-full bg-gradient-to-r from-emerald to-cyan transition-all duration-300"
+             style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <main class="relative h-[calc(100%-150px)] pb-16 overflow-hidden">
+
+      <!-- HOME -->
+      <section id="page-home" class="absolute inset-0 overflow-y-auto page-enter px-4 pb-24">
+        <div class="mt-3 mb-3">
+          <div class="bg-bgCard/95 border border-slate-800 rounded-2xl p-4 shadow-glow-cyan">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span
+                  class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-cyan/20 text-cyan text-xs">
+                  📅
+                </span>
+                <h2 class="text-sm font-semibold text-softBlue">
+                  This Week
+                </h2>
+              </div>
+              <span id="weeklyXpLabel" class="text-xs text-slate-400">
+                0 XP
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between mt-2 mb-2">
+              <div class="flex gap-1.5">
+                <div class="w-2.5 h-2.5 rounded-full bg-slate-700" data-day-index="0"></div>
+                <div class="w-2.5 h-2.5 rounded-full bg-slate-700" data-day-index="1"></div>
+                <div class="w-2.5 h-2.5 rounded-full bg-slate-700" data-day-index="2"></div>
+                <div class="w-2.5 h-2.5 rounded-full bg-slate-700" data-day-index="3"></div>
+                <div class="w-2.5 h-2.5 rounded-full bg-slate-700" data-day-index="4"></div>
+                <div class="w-2.5 h-2.5 rounded-full bg-slate-700" data-day-index="5"></div>
+                <div class="w-2.5 h-2.5 rounded-full bg-slate-700" data-day-index="6"></div>
+              </div>
+              <p id="consistencyLabel" class="text-[11px] text-slate-400">
+                0 / 7 days
+              </p>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span id="streakLabel">Current streak: 0 days</span>
+              <span class="text-emerald">
+                Keep the streak alive.
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between mt-2 mb-1">
+          <h2 class="text-sm font-semibold text-softBlue">
+            Today’s achievements
+          </h2>
+          <span id="todayLabel" class="text-xs text-slate-400"></span>
+        </div>
+
+        <div id="emptyState" class="mt-6 text-center text-slate-500 text-sm hidden">
+          <div
+            class="w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center bg-slate-800/80 border border-slate-700">
+            🏆
+          </div>
+          <p class="mb-1">No achievements yet.</p>
+          <p class="text-[11px] text-slate-400 mb-4">
+            Add your first win to start earning XP.
+          </p>
+          <button
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emerald to-cyan text-xs font-semibold shadow-glow-emerald"
+            onclick="openAddModal()">
+            <span class="text-lg leading-none">＋</span>
+            <span>Add achievement</span>
+          </button>
+        </div>
+
+        <div id="achievementsList" class="space-y-3 mt-2 pb-20"></div>
+      </section>
+
+      <!-- STATS -->
+      <section id="page-stats" class="absolute inset-0 overflow-y-auto hidden page-enter px-4 pb-24">
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div class="bg-bgCard/95 border border-emerald/50 rounded-2xl p-3 shadow-glow-emerald">
+            <p class="text-[11px] text-slate-400 mb-1">Total XP</p>
+            <p id="totalXpLabel" class="text-lg font-semibold text-emerald">0</p>
+          </div>
+          <div class="bg-bgCard/95 border border-slate-700 rounded-2xl p-3">
+            <p class="text-[11px] text-slate-400 mb-1">Achievements</p>
+            <p id="totalAchievementsLabel" class="text-lg font-semibold text-softBlue">0</p>
+          </div>
+          <div class="bg-bgCard/95 border border-slate-700 rounded-2xl p-3 col-span-2">
+            <p class="text-[11px] text-slate-400 mb-1">Average XP / achievement</p>
+            <p id="avgXpLabel" class="text-lg font-semibold text-cyan">0</p>
+            <p class="text-[11px] text-slate-500 mt-1">
+              Reward small wins and big milestones consistently.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-4 bg-bgCard/95 border border-slate-700 rounded-2xl p-4">
+          <h2 class="text-sm font-semibold text-softBlue mb-2 flex items-center gap-2">
+            🔥 Streaks
+          </h2>
+          <p id="currentStreakStat" class="text-xs text-slate-300">
+            Current streak: 0 days
+          </p>
+          <p id="bestStreakStat" class="text-xs text-slate-300">
+            Best streak: 0 days
+          </p>
+          <p class="text-[11px] text-emerald mt-2">
+            You are building a powerful habit.
+          </p>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section id="page-profile" class="absolute inset-0 overflow-y-auto hidden page-enter px-4 pb-24">
+        <div class="mt-4 flex items-center gap-3">
+          <div
+            class="w-12 h-12 rounded-full flex items-center justify-center bg-gradient-to-br from-cyan/40 to-emerald/40 border border-cyan/50">
+            <span id="userInitials" class="font-semibold text-softBlue">AZ</span>
+          </div>
+          <div>
+            <p id="userNameLabel" class="text-sm font-semibold text-slate-100">
+              Student • Digital Creator
+            </p>
+            <p class="text-[11px] text-slate-400">
+              All data stored locally on this device.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-5 bg-bgCard/95 border border-slate-700 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-semibold text-softBlue">
+              Daily XP goal
+            </h2>
+            <span id="goalValueLabel" class="text-xs text-emerald">400 XP</span>
+          </div>
+          <input id="goalInput" type="range" min="100" max="1000" step="50"
+                 class="w-full mt-2 accent-emerald"
+                 value="400"
+                 oninput="handleGoalChange(this.value)" />
+          <p class="text-[11px] text-slate-400 mt-1">
+            Set a target that feels challenging but achievable.
+          </p>
+        </div>
+
+        <div class="mt-4 bg-bgCard/95 border border-slate-700 rounded-2xl p-4">
+          <h2 class="text-sm font-semibold text-softBlue mb-2">
+            Data & privacy
+          </h2>
+          <p class="text-[11px] text-slate-400 mb-2">
+            Your achievements are stored using LocalStorage and never leave your browser.
+          </p>
+          <button
+            class="px-3 py-2 text-xs rounded-full border border-cyan/60 text-cyan hover:bg-cyan/10"
+            onclick="exportData()">
+            Export data (JSON)
+          </button>
+          <textarea id="exportArea"
+                    class="mt-2 w-full h-24 text-[11px] bg-slate-950/60 border border-slate-700 rounded-xl p-2 resize-none"
+                    readonly></textarea>
+        </div>
+      </section>
+
+      <!-- TODO PAGE -->
+      <section id="page-todo" class="absolute inset-0 overflow-y-auto hidden page-enter px-4 pb-24">
+        <div class="mt-4 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-softBlue">
+            To‑Do List
+          </h2>
+          <button
+            class="text-[11px] px-3 py-1 rounded-full bg-gradient-to-r from-emerald to-cyan text-slate-950 font-semibold shadow-glow-emerald"
+            onclick="openTodoModal()">
+            + New task
+          </button>
+        </div>
+
+        <div id="todoEmptyState" class="mt-6 text-center text-slate-500 text-sm hidden">
+          <div
+            class="w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center bg-slate-800/80 border border-slate-700">
+            ✅
+          </div>
+          <p class="mb-1">لا توجد مهام حالياً.</p>
+          <p class="text-[11px] text-slate-400 mb-4">
+            أضف أول مهمة لتحويل أفكارك إلى أفعال.
+          </p>
+          <button
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emerald to-cyan text-xs font-semibold shadow-glow-emerald"
+            onclick="openTodoModal()">
+            <span class="text-lg leading-none">＋</span>
+            <span>إضافة مهمة</span>
+          </button>
+        </div>
+
+        <div id="todoList" class="space-y-3 mt-3 pb-20"></div>
+      </section>
+    </main>
+
+    <!-- FAB -->
+    <button
+      class="absolute bottom-20 right-5 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-emerald to-cyan text-xs font-semibold shadow-glow-emerald"
+      onclick="openAddModal()">
+      <span class="text-lg leading-none">＋</span>
+      <span>Add</span>
+    </button>
+
+    <!-- NAV -->
+    <nav
+      class="absolute bottom-0 inset-x-0 h-14 bg-[#020617]/95 border-t border-slate-800 flex items-center justify-around text-[11px]">
+      <button id="navHome" class="flex flex-col items-center gap-0.5 text-emerald" onclick="switchPage('home')">
+        <span>🏠</span>
+        <span>Home</span>
+      </button>
+      <button id="navStats" class="flex flex-col items-center gap-0.5 text-slate-500" onclick="switchPage('stats')">
+        <span>📈</span>
+        <span>Statistics</span>
+      </button>
+      <button id="navProfile" class="flex flex-col items-center gap-0.5 text-slate-500"
+              onclick="switchPage('profile')">
+        <span>👤</span>
+        <span>Profile</span>
+      </button>
+      <button id="navTodo" class="flex flex-col items-center gap-0.5 text-slate-500"
+              onclick="switchPage('todo')">
+        <span>✅</span>
+        <span>To‑Do</span>
+      </button>
+    </nav>
+
+    <!-- ADD ACHIEVEMENT MODAL -->
+    <div id="addModal"
+         class="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-end justify-center opacity-0 pointer-events-none transition-opacity duration-200">
+      <div class="w-full max-w-md bg-[#020617] border-t border-slate-800 rounded-t-3xl p-4 pb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-softBlue">Add achievement</h2>
+          <button class="text-xs text-slate-400" onclick="closeAddModal()">Close</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block mb-1 text-slate-300">Title</label>
+            <input id="inputTitle"
+                   class="w-full px-3 py-2 rounded-2xl bg-slate-900/70 border border-slate-700 text-xs"
+                   placeholder="Finished React module 3" />
+          </div>
+          <div class="flex gap-3">
+            <div class="flex-1">
+              <label class="block mb-1 text-slate-300">Date</label>
+              <input id="inputDate" type="date"
+                     class="w-full px-3 py-2 rounded-2xl bg-slate-900/70 border border-slate-700 text-xs" />
+            </div>
+            <div class="w-24">
+              <label class="block mb-1 text-slate-300">XP</label>
+              <input id="inputXp" type="number" min="5" step="5"
+                     class="w-full px-3 py-2 rounded-2xl bg-slate-900/70 border border-slate-700 text-xs"
+                     value="25" />
+            </div>
+          </div>
+          <div>
+            <label class="block mb-1 text-slate-300">Category</label>
+            <select id="inputCategory"
+                    class="w-full px-3 py-2 rounded-2xl bg-slate-900/70 border border-slate-700 text-xs">
+              <option value="focus">Focus</option>
+              <option value="study">Study</option>
+              <option value="creation">Creation</option>
+              <option value="success">Success</option>
+            </select>
+          </div>
+        </div>
+        <button
+          class="mt-4 w-full py-2 rounded-2xl bg-gradient-to-r from-emerald to-cyan text-xs font-semibold shadow-glow-emerald"
+          onclick="saveAchievement()">
+          Save & earn XP
+        </button>
+      </div>
+    </div>
+
+    <!-- TODO MODAL -->
+    <div id="todoModal"
+         class="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-end justify-center opacity-0 pointer-events-none transition-opacity duration-200">
+      <div class="w-full max-w-md bg-[#020617] border-t border-slate-800 rounded-t-3xl p-4 pb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="todoModalTitle" class="text-sm font-semibold text-softBlue">New task</h2>
+          <button class="text-xs text-slate-400" onclick="closeTodoModal()">Close</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block mb-1 text-slate-300">Task title</label>
+            <input id="todoInputTitle"
+                   class="w-full px-3 py-2 rounded-2xl bg-slate-900/70 border border-slate-700 text-xs"
+                   placeholder="Write 500 words, edit video..." />
+          </div>
+          <div class="flex gap-3">
+            <div class="flex-1">
+              <label class="block mb-1 text-slate-300">XP reward</label>
+              <input id="todoInputXp" type="number" min="5" step="5"
+                     class="w-full px-3 py-2 rounded-2xl bg-slate-900/70 border border-slate-700 text-xs"
+                     value="20" />
+            </div>
+          </div>
+        </div>
+        <button
+          class="mt-4 w-full py-2 rounded-2xl bg-gradient-to-r from-emerald to-cyan text-xs font-semibold shadow-glow-emerald"
+          onclick="saveTodo()">
+          Save task
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'achievement_system_data_v1';
+
+    let state = {
+      achievements: [],
+      profile: {
+        name: 'Student • Digital Creator',
+        initials: 'AZ',
+        dailyGoalXp: 400,
+        bestStreak: 0,
+      },
+      todos: [],
+    };
+
+    let currentTodoId = null;
+
+    function todayISO() {
+      const d = new Date();
+      return d.toISOString().slice(0, 10);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.achievements) state.achievements = parsed.achievements;
+        if (parsed.profile) state.profile = { ...state.profile, ...parsed.profile };
+        if (parsed.todos) state.todos = parsed.todos;
+      } catch (e) {
+        console.warn('Failed to load state', e);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function updateHeaderSubtitle() {
+      const phrases = [
+        'One more task, one step closer.',
+        'Keep going, your future self is watching.',
+        'Tiny wins create massive change.',
+      ];
+      const index = new Date().getDate() % phrases.length;
+      setText('headerSubtitle', phrases[index]);
+    }
+
+    function updateTodayLabel() {
+      const d = new Date();
+      const options = { weekday: 'short', month: 'short', day: 'numeric' };
+      const label = d.toLocaleDateString(undefined, options);
+      setText('todayLabel', label);
+    }
+
+    function calculateStats() {
+      const totalXp = state.achievements.reduce((sum, a) => sum + (a.xp || 0), 0);
+      const totalAchievements = state.achievements.length;
+      const avgXp = totalAchievements ? Math.round(totalXp / totalAchievements) : 0;
+
+      const today = todayISO();
+      const todayXp = state.achievements
+        .filter(a => a.date === today)
+        .reduce((sum, a) => sum + (a.xp || 0), 0);
+
+      const now = new Date();
+      const weekDates = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        weekDates.push(d.toISOString().slice(0, 10));
+      }
+      let weeklyXp = 0;
+      let activeDays = 0;
+      const dayHasAchievement = weekDates.map(date => {
+        const has = state.achievements.some(a => a.date === date);
+        if (has) activeDays++;
+        weeklyXp += state.achievements
+          .filter(a => a.date === date)
+          .reduce((s, a) => s + (a.xp || 0), 0);
+        return has;
+      });
+
+      let currentStreak = 0;
+      let bestStreak = state.profile.bestStreak || 0;
+      const datesSet = new Set(state.achievements.map(a => a.date));
+      const todayDate = new Date();
+      for (let i = 0; ; i++) {
+        const d = new Date(todayDate);
+        d.setDate(d.getDate() - i);
+        const iso = d.toISOString().slice(0, 10);
+        if (datesSet.has(iso)) {
+          currentStreak++;
+        } else {
+          break;
+        }
+      }
+      if (currentStreak > bestStreak) {
+        bestStreak = currentStreak;
+        state.profile.bestStreak = bestStreak;
+        saveState();
+      }
+
+      return {
+        totalXp,
+        totalAchievements,
+        avgXp,
+        todayXp,
+        weeklyXp,
+        weekDates,
+        dayHasAchievement,
+        activeDays,
+        currentStreak,
+        bestStreak,
+      };
+    }
+
+    function updateXpCircle(todayXp, goalXp) {
+      const circle = document.getElementById('xpCircle');
+      const circumference = 2 * Math.PI * 42;
+      const progress = Math.max(0, Math.min(1, todayXp / goalXp));
+      const offset = circumference * (1 - progress);
+      circle.setAttribute('stroke-dasharray', circumference.toString());
+      circle.setAttribute('stroke-dashoffset', offset.toString());
+      setText('todayXpLabel', `${todayXp} XP`);
+    }
+
+    function updateSummaryBar(totalXp) {
+      const xpPerLevel = 1000;
+      const level = Math.max(1, Math.floor(totalXp / xpPerLevel) + 1);
+      const currentInLevel = totalXp % xpPerLevel;
+      const percent = (currentInLevel / xpPerLevel) * 100;
+      setText('levelLabel', `Level ${level}`);
+      setText('xpSummaryLabel', `${currentInLevel} / ${xpPerLevel} XP`);
+      const bar = document.getElementById('xpSummaryBar');
+      bar.style.width = `${percent}%`;
+    }
+
+    function renderWeeklyDots(stats) {
+      const dots = document.querySelectorAll('[data-day-index]');
+      const todayIdx = 6;
+      dots.forEach((dot, idx) => {
+        const has = stats.dayHasAchievement[idx];
+        dot.className = 'w-2.5 h-2.5 rounded-full';
+        if (has) {
+          dot.classList.add('bg-emerald');
+          if (idx === todayIdx) {
+            dot.classList.add('shadow-glow-emerald');
+          }
+        } else {
+          dot.classList.add('bg-slate-700');
+        }
+      });
+      setText('weeklyXpLabel', `${stats.weeklyXp} XP`);
+      setText('consistencyLabel', `${stats.activeDays} / 7 days`);
+      setText('streakLabel', `Current streak: ${stats.currentStreak} days`);
+      setText('currentStreakStat', `Current streak: ${stats.currentStreak} days`);
+      setText('bestStreakStat', `Best streak: ${stats.bestStreak} days`);
+    }
+
+    function renderAchievementsList() {
+      const list = document.getElementById('achievementsList');
+      const empty = document.getElementById('emptyState');
+      list.innerHTML = '';
+
+      const today = todayISO();
+      const todaysAchievements = state.achievements
+        .filter(a => a.date === today)
+        .sort((a, b) => b.createdAt - a.createdAt);
+
+      if (todaysAchievements.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      } else {
+        empty.classList.add('hidden');
+      }
+
+      todaysAchievements.forEach(item => {
+        const card = document.createElement('div');
+        card.className =
+          'fade-in-up bg-bgCard/95 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2 shadow-md hover:shadow-glow-cyan';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between text-[11px] text-slate-400';
+        topRow.innerHTML = `
+          <span>${formatDatePretty(item.date)}</span>
+          <span class="text-emerald">${item.categoryLabel}</span>
+        `;
+
+        const midRow = document.createElement('div');
+        midRow.className = 'flex items-start gap-2';
+        const icon = document.createElement('div');
+        icon.className =
+          'w-7 h-7 rounded-full flex items-center justify-center text-xs bg-slate-900/80 border border-slate-700';
+        icon.textContent = categoryIcon(item.category);
+        const title = document.createElement('p');
+        title.className = 'text-xs text-slate-100 leading-snug';
+        title.textContent = item.title;
+        midRow.appendChild(icon);
+        midRow.appendChild(title);
+
+        const bottomRow = document.createElement('div');
+        bottomRow.className = 'flex items-center justify-between text-[11px]';
+        bottomRow.innerHTML = `
+          <span class="inline-flex items-center px-2 py-1 rounded-full bg-emerald/10 border border-emerald/40 text-emerald font-semibold">
+            +${item.xp} XP
+          </span>
+          <span class="text-slate-400">
+            ${item.message}
+          </span>
+          <div class="flex items-center gap-2 text-slate-400">
+            <button class="hover:text-cyan" onclick="undoAchievement('${item.id}')">↺</button>
+            <button class="hover:text-red-400" onclick="deleteAchievement('${item.id}')">🗑</button>
+          </div>
+        `;
+
+        card.appendChild(topRow);
+        card.appendChild(midRow);
+        card.appendChild(bottomRow);
+        list.appendChild(card);
+      });
+    }
+
+    function formatDatePretty(isoOrMs) {
+      const d = new Date(isoOrMs);
+      const opts = { weekday: 'short', month: 'short', day: 'numeric' };
+      return d.toLocaleDateString(undefined, opts);
+    }
+
+    function categoryIcon(cat) {
+      switch (cat) {
+        case 'focus': return '🎯';
+        case 'study': return '📚';
+        case 'creation': return '💡';
+        case 'success': return '🏆';
+        default: return '✅';
+      }
+    }
+
+    function achievementMessage(xp) {
+      if (xp >= 80) return 'Massive move.';
+      if (xp >= 40) return 'Strong progress.';
+      if (xp >= 20) return 'Nice win.';
+      return 'Small step forward.';
+    }
+
+    function saveAchievement() {
+      const titleEl = document.getElementById('inputTitle');
+      const dateEl = document.getElementById('inputDate');
+      const xpEl = document.getElementById('inputXp');
+      const catEl = document.getElementById('inputCategory');
+
+      const title = (titleEl.value || '').trim() || 'Unnamed achievement';
+      const date = dateEl.value || todayISO();
+      const xp = Math.max(0, parseInt(xpEl.value || '0', 10));
+      const category = catEl.value || 'focus';
+
+      const newItem = {
+        id: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        title,
+        date,
+        xp,
+        category,
+        categoryLabel: category.charAt(0).toUpperCase() + category.slice(1),
+        message: achievementMessage(xp),
+        createdAt: Date.now(),
+      };
+
+      state.achievements.push(newItem);
+      saveState();
+      closeAddModal();
+      refreshUI();
+    }
+
+    function undoAchievement(id) {
+      const idx = state.achievements.findIndex(a => a.id === id);
+      if (idx === -1) return;
+      state.achievements.splice(idx, 1);
+      saveState();
+      refreshUI();
+    }
+
+    function deleteAchievement(id) {
+      if (!confirm('Delete this achievement? XP will be removed.')) return;
+      const idx = state.achievements.findIndex(a => a.id === id);
+      if (idx === -1) return;
+      state.achievements.splice(idx, 1);
+      saveState();
+      refreshUI();
+    }
+
+    function exportData() {
+      const area = document.getElementById('exportArea');
+      area.value = JSON.stringify(state, null, 2);
+    }
+
+    function openAddModal() {
+      const modal = document.getElementById('addModal');
+      modal.classList.remove('pointer-events-none');
+      modal.classList.add('opacity-100');
+      document.getElementById('inputDate').value = todayISO();
+      if (!document.getElementById('inputTitle').value) {
+        document.getElementById('inputTitle').focus();
+      }
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addModal');
+      modal.classList.add('pointer-events-none');
+      modal.classList.remove('opacity-100');
+    }
+
+    function switchPage(page) {
+      const home = document.getElementById('page-home');
+      const stats = document.getElementById('page-stats');
+      const profile = document.getElementById('page-profile');
+      const todo = document.getElementById('page-todo');
+
+      const navHome = document.getElementById('navHome');
+      const navStats = document.getElementById('navStats');
+      const navProfile = document.getElementById('navProfile');
+      const navTodo = document.getElementById('navTodo');
+
+      [home, stats, profile, todo].forEach(p => p && p.classList.add('hidden'));
+      [navHome, navStats, navProfile, navTodo].forEach(n => {
+        n.classList.remove('text-emerald');
+        n.classList.add('text-slate-500');
+      });
+
+      if (page === 'home') {
+        home.classList.remove('hidden');
+        navHome.classList.remove('text-slate-500');
+        navHome.classList.add('text-emerald');
+      } else if (page === 'stats') {
+        stats.classList.remove('hidden');
+        navStats.classList.remove('text-slate-500');
+        navStats.classList.add('text-emerald');
+      } else if (page === 'profile') {
+        profile.classList.remove('hidden');
+        navProfile.classList.remove('text-slate-500');
+        navProfile.classList.add('text-emerald');
+      } else if (page === 'todo') {
+        todo.classList.remove('hidden');
+        navTodo.classList.remove('text-slate-500');
+        navTodo.classList.add('text-emerald');
+      }
+    }
+
+    function handleGoalChange(value) {
+      const goal = parseInt(value, 10) || 400;
+      state.profile.dailyGoalXp = goal;
+      saveState();
+      setText('goalValueLabel', `${goal} XP`);
+      const stats = calculateStats();
+      updateXpCircle(stats.todayXp, goal);
+    }
+
+    // ---- TODO LIST LOGIC ----
+    function openTodoModal(id = null) {
+      currentTodoId = id;
+      const modal = document.getElementById('todoModal');
+      const titleEl = document.getElementById('todoInputTitle');
+      const xpEl = document.getElementById('todoInputXp');
+      const heading = document.getElementById('todoModalTitle');
+
+      if (id) {
+        const todo = state.todos.find(t => t.id === id);
+        if (todo) {
+          heading.textContent = 'Edit task';
+          titleEl.value = todo.title;
+          xpEl.value = todo.xpReward;
+        }
+      } else {
+        heading.textContent = 'New task';
+        titleEl.value = '';
+        xpEl.value = 20;
+      }
+
+      modal.classList.remove('pointer-events-none');
+      modal.classList.add('opacity-100');
+      titleEl.focus();
+    }
+
+    function closeTodoModal() {
+      const modal = document.getElementById('todoModal');
+      modal.classList.add('pointer-events-none');
+      modal.classList.remove('opacity-100');
+      currentTodoId = null;
+    }
+
+    function saveTodo() {
+      const titleEl = document.getElementById('todoInputTitle');
+      const xpEl = document.getElementById('todoInputXp');
+      const title = (titleEl.value || '').trim() || 'New task';
+      const xpReward = Math.max(0, parseInt(xpEl.value || '0', 10));
+
+      if (currentTodoId) {
+        const todo = state.todos.find(t => t.id === currentTodoId);
+        if (todo) {
+          todo.title = title;
+          todo.xpReward = xpReward;
+        }
+      } else {
+        const newTodo = {
+          id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          title,
+          completed: false,
+          createdAt: Date.now(),
+          createdAtIso: todayISO(),
+          xpReward,
+          completedAt: null,
+        };
+        state.todos.push(newTodo);
+      }
+      saveState();
+      closeTodoModal();
+      renderTodoList();
+    }
+
+    function renderTodoList() {
+      const list = document.getElementById('todoList');
+      const empty = document.getElementById('todoEmptyState');
+      if (!list) return;
+      list.innerHTML = '';
+
+      if (!state.todos.length) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      state.todos
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .forEach(item => {
+          const card = document.createElement('div');
+          card.className =
+            'fade-in-up bg-bgCard/95 border border-slate-800 rounded-2xl p-3 flex items-start gap-2 shadow-md hover:shadow-glow-cyan';
+
+          const checkbox = document.createElement('button');
+          checkbox.className =
+            'mt-1 w-5 h-5 rounded-md border flex items-center justify-center ' +
+            (item.completed
+              ? 'border-emerald bg-emerald/20 text-emerald'
+              : 'border-slate-600 bg-slate-900 text-slate-600');
+          checkbox.innerHTML = item.completed ? '✓' : '';
+          checkbox.onclick = () => toggleTodoCompleted(item.id);
+
+          const content = document.createElement('div');
+          content.className = 'flex-1';
+
+          const titleRow = document.createElement('div');
+          titleRow.className = 'flex items-center justify-between';
+
+          const title = document.createElement('p');
+          title.className =
+            'text-xs text-slate-100 ' + (item.completed ? 'line-through text-slate-500' : '');
+          title.textContent = item.title;
+
+          const date = document.createElement('span');
+          date.className = 'text-[10px] text-slate-500';
+          date.textContent = formatDatePretty(item.createdAt || item.createdAtIso);
+
+          titleRow.appendChild(title);
+          titleRow.appendChild(date);
+
+          const actions = document.createElement('div');
+          actions.className = 'mt-2 flex items-center justify-between text-[11px]';
+
+          const xpLabel = document.createElement('span');
+          xpLabel.className =
+            'inline-flex items-center px-2 py-1 rounded-full border text-[10px] ' +
+            (item.completed
+              ? 'border-emerald/60 text-emerald bg-emerald/10'
+              : 'border-slate-700 text-slate-400');
+          xpLabel.textContent = `XP: ${item.xpReward}`;
+
+          const btns = document.createElement('div');
+          btns.className = 'flex items-center gap-2 text-slate-400';
+
+          const editBtn = document.createElement('button');
+          editBtn.className = 'hover:text-cyan';
+          editBtn.textContent = '✎';
+          editBtn.onclick = () => openTodoModal(item.id);
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'hover:text-red-400';
+          delBtn.textContent = '🗑';
+          delBtn.onclick = () => deleteTodo(item.id);
+
+          btns.appendChild(editBtn);
+          btns.appendChild(delBtn);
+
+          actions.appendChild(xpLabel);
+          actions.appendChild(btns);
+
+          content.appendChild(titleRow);
+          content.appendChild(actions);
+
+          card.appendChild(checkbox);
+          card.appendChild(content);
+          list.appendChild(card);
+        });
+    }
+
+    function toggleTodoCompleted(id) {
+      const todo = state.todos.find(t => t.id === id);
+      if (!todo) return;
+
+      const wasCompleted = todo.completed;
+      todo.completed = !todo.completed;
+      todo.completedAt = todo.completed ? Date.now() : null;
+
+      if (!wasCompleted && todo.completed) {
+        const today = todayISO();
+        const newItem = {
+          id: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+          title: `Task: ${todo.title}`,
+          date: today,
+          xp: todo.xpReward || 10,
+          category: 'success',
+          categoryLabel: 'Success',
+          message: 'Task completed from your To‑Do list.',
+          createdAt: Date.now(),
+        };
+        state.achievements.push(newItem);
+      }
+
+      saveState();
+      refreshUI();
+      renderTodoList();
+    }
+
+    function deleteTodo(id) {
+      if (!confirm('Delete this task?')) return;
+      const idx = state.todos.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      state.todos.splice(idx, 1);
+      saveState();
+      renderTodoList();
+    }
+
+    function refreshUI() {
+      const stats = calculateStats();
+      updateXpCircle(stats.todayXp, state.profile.dailyGoalXp);
+      updateSummaryBar(stats.totalXp);
+      renderWeeklyDots(stats);
+      renderAchievementsList();
+      renderTodoList();
+      setText('totalXpLabel', stats.totalXp.toString());
+      setText('totalAchievementsLabel', stats.totalAchievements.toString());
+      setText('avgXpLabel', stats.avgXp.toString());
+    }
+
+    window.addEventListener('load', () => {
+      loadState();
+      updateHeaderSubtitle();
+      updateTodayLabel();
+      setText('goalValueLabel', `${state.profile.dailyGoalXp} XP`);
+      document.getElementById('goalInput').value = state.profile.dailyGoalXp;
+      setText('userNameLabel', state.profile.name);
+      setText('userInitials', state.profile.initials);
+      refreshUI();
+    });
+  </script>
+  <script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
